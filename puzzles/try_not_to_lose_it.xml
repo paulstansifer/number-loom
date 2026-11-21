@@ -1,0 +1,78 @@
+<?xml version="1.0"?>
+<puzzleset>
+<puzzle type="grid" backgroundcolor="white" defaultcolor="black">
+<source>number-loom</source>
+<title>Try not to lose it</title>
+<description>Pacifier on a strap with a clip</description>
+<author>Paul Stansifer </author>
+<id>Peace on a string</id>
+<copyright>CC BY 4.0</copyright>
+<color name="black" char="#">000000</color>
+<color name="white" char=".">FFFFFF</color>
+<clues type="columns"><line><count color="black">1</count></line>
+<line><count color="black">2</count><count color="black">1</count></line>
+<line><count color="black">2</count><count color="black">2</count></line>
+<line><count color="black">2</count><count color="black">4</count></line>
+<line><count color="black">7</count></line>
+<line><count color="black">4</count></line>
+<line><count color="black">4</count></line>
+<line><count color="black">4</count><count color="black">1</count></line>
+<line><count color="black">4</count><count color="black">1</count></line>
+<line><count color="black">4</count><count color="black">2</count></line>
+<line><count color="black">4</count><count color="black">1</count></line>
+<line><count color="black">3</count><count color="black">3</count><count color="black">1</count><count color="black">1</count><count color="black">4</count></line>
+<line><count color="black">4</count><count color="black">1</count><count color="black">8</count><count color="black">2</count></line>
+<line><count color="black">3</count><count color="black">1</count><count color="black">3</count><count color="black">1</count></line>
+<line><count color="black">3</count><count color="black">1</count><count color="black">6</count><count color="black">2</count></line>
+<line><count color="black">3</count><count color="black">2</count><count color="black">1</count><count color="black">1</count><count color="black">4</count></line>
+<line><count color="black">7</count><count color="black">1</count></line>
+<line><count color="black">7</count><count color="black">2</count></line>
+<line><count color="black">4</count><count color="black">1</count></line>
+<line><count color="black">1</count></line>
+</clues>
+<clues type="rows"><line><count color="black">4</count></line>
+<line><count color="black">8</count></line>
+<line><count color="black">10</count></line>
+<line><count color="black">5</count><count color="black">3</count></line>
+<line><count color="black">4</count><count color="black">3</count></line>
+<line><count color="black">4</count><count color="black">4</count></line>
+<line><count color="black">4</count><count color="black">7</count></line>
+<line><count color="black">4</count><count color="black">1</count><count color="black">2</count></line>
+<line><count color="black">4</count><count color="black">2</count></line>
+<line><count color="black">3</count><count color="black">1</count></line>
+<line><count color="black">1</count><count color="black">5</count></line>
+<line><count color="black">3</count><count color="black">3</count></line>
+<line><count color="black">4</count><count color="black">9</count></line>
+<line><count color="black">2</count><count color="black">2</count><count color="black">3</count><count color="black">1</count><count color="black">1</count><count color="black">3</count></line>
+<line><count color="black">2</count><count color="black">1</count><count color="black">1</count></line>
+<line><count color="black">2</count><count color="black">2</count><count color="black">2</count></line>
+<line><count color="black">1</count><count color="black">1</count></line>
+<line><count color="black">1</count><count color="black">1</count></line>
+<line><count color="black">2</count><count color="black">2</count></line>
+<line><count color="black">3</count></line>
+</clues>
+<solution type="goal">
+<image>
+|............####....|
+|..........########..|
+|.........##########.|
+|........#####...###.|
+|.......####.....###.|
+|......####.....####.|
+|.....####..#######..|
+|....####...#....##..|
+|...####....##.......|
+|...###......#.......|
+|....#......#####....|
+|..###.......###.....|
+|.####....#########..|
+|##.##..###..#.#..###|
+|..##........#.#.....|
+|.##........##.##....|
+|...........#...#....|
+|...........#...#....|
+|...........##.##....|
+|............###.....|
+</image>
+</solution>
+</puzzle></puzzleset>
