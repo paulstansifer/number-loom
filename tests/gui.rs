@@ -537,6 +537,21 @@ mod tests {
             harness.state().canvas.current_color,
             number_loom::puzzle::Color(1)
         );
+
+        // Desktop browsers on wasm report a wheel click as ~100px (`Point`), not 1 `Line`; that
+        // should still step by exactly one color.
+        harness.input_mut().events.push(Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, -100.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Unknown,
+            modifiers: Modifiers::NONE,
+        });
+        harness.step();
+        assert_eq!(
+            harness.state().canvas.current_color,
+            number_loom::puzzle::BACKGROUND
+        );
     }
 
     /// Middle-drag pans a picture that's too big for the window — and while it does, the middle

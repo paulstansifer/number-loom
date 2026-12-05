@@ -253,6 +253,29 @@ fn centering_pad(layout: ScreenLayout, viewport: Vec2, drawing: Vec2) -> Vec2 {
     }
 }
 
+/// How many points of trackpad travel count as one wheel notch when stepping through the palette.
+/// Fixed rather than taken from egui's `line_scroll_speed`, which is 40 natively but 8 on wasm.
+const WHEEL_POINTS_PER_NOTCH: f32 = 40.0;
+
+/// How many palette notches a single `MouseWheel` event represents. Positive is a notch rolled
+/// away from the user.
+///
+/// Clamped to ±1 per event: desktop browsers (and Windows) report a single physical mousewheel
+/// click as ±3 lines or ±100–120 pixels, which would otherwise jump multiple colors — and wrap
+/// right back to the same color whenever the step count divides the palette size. Smaller
+/// deltas (trackpads, high-resolution wheels) pass through unclipped and add up in
+/// `View::wheel_remainder`.
+fn wheel_event_notches(unit: egui::MouseWheelUnit, delta: Vec2) -> f32 {
+    // Whichever axis moved: shift-wheel arrives as horizontal motion on some platforms, and
+    // there's only the one palette to step through either way.
+    let amount = if delta.y != 0.0 { delta.y } else { delta.x };
+    let notches = match unit {
+        egui::MouseWheelUnit::Line | egui::MouseWheelUnit::Page => amount,
+        egui::MouseWheelUnit::Point => amount / WHEEL_POINTS_PER_NOTCH,
+    };
+    notches.clamp(-1.0, 1.0)
+}
+
 /// This frame's wheel motion over the canvas, in notches, with the events taken away from the
 /// scroll area beneath — over the canvas the wheel steps through the palette instead of
 /// scrolling. Positive is a notch rolled away from the user.
@@ -260,10 +283,6 @@ fn centering_pad(layout: ScreenLayout, viewport: Vec2, drawing: Vec2) -> Vec2 {
 /// Read from the events rather than from the scroll delta so that one notch is one step
 /// whatever the platform's scroll speed happens to be set to.
 fn take_wheel_notches(ctx: &egui::Context) -> f32 {
-    // Trackpads report points instead of lines; converting at egui's own rate makes a swipe
-    // that would have scrolled one line's worth count as one notch.
-    let points_per_line = ctx.options(|o| o.input_options.line_scroll_speed).max(1.0);
-
     ctx.input_mut(|i| {
         let mut notches = 0.0;
         i.events.retain(|event| match event {
@@ -277,13 +296,7 @@ fn take_wheel_notches(ctx: &egui::Context) -> f32 {
                 if modifiers.ctrl || modifiers.mac_cmd || modifiers.command {
                     return true;
                 }
-                // Whichever axis moved: shift-wheel arrives as horizontal motion on some
-                // platforms, and there's only the one palette to step through either way.
-                let amount = if delta.y != 0.0 { delta.y } else { delta.x };
-                notches += match unit {
-                    egui::MouseWheelUnit::Line | egui::MouseWheelUnit::Page => amount,
-                    egui::MouseWheelUnit::Point => amount / points_per_line,
-                };
+                notches += wheel_event_notches(*unit, *delta);
                 false
             }
             _ => true,
@@ -539,5 +552,26 @@ mod tests {
         assert_eq!(view.palette_steps(0.4), 0);
         assert_eq!(view.palette_steps(0.4), 1);
         assert_eq!(view.palette_steps(-2.0), -1);
+    }
+
+    /// A single physical wheel click is one notch, even when a browser or OS reports it as 100
+    /// pixels or 3 lines; finer deltas (trackpads, high-res wheels) pass through unclipped.
+    #[test]
+    fn wheel_event_notches_clamps_discrete_clicks_and_preserves_fine_motion() {
+        use egui::MouseWheelUnit::{Line, Page, Point};
+
+        assert_eq!(wheel_event_notches(Line, Vec2::new(0.0, 1.0)), 1.0);
+        assert_eq!(wheel_event_notches(Line, Vec2::new(0.0, -3.0)), -1.0);
+        assert_eq!(wheel_event_notches(Page, Vec2::new(0.0, 1.0)), 1.0);
+        assert_eq!(wheel_event_notches(Point, Vec2::new(0.0, -100.0)), -1.0);
+        assert_eq!(wheel_event_notches(Point, Vec2::new(0.0, 120.0)), 1.0);
+
+        // Shift-wheel arrives on the x axis on some platforms.
+        assert_eq!(wheel_event_notches(Point, Vec2::new(-100.0, 0.0)), -1.0);
+
+        // Fine motion (trackpad / high-res wheel) stays fractional so `palette_steps` can sum it.
+        assert_eq!(wheel_event_notches(Point, Vec2::new(0.0, 10.0)), 0.25);
+        assert_eq!(wheel_event_notches(Line, Vec2::new(0.0, -0.25)), -0.25);
+        assert_eq!(wheel_event_notches(Point, Vec2::ZERO), 0.0);
     }
 }
