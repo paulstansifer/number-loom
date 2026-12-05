@@ -73,10 +73,10 @@ pub fn gallery_puzzle_preview(
             ui.vertical(|ui| {
                 ui.set_max_width(width);
                 ui.horizontal(|ui| {
-                    ui.add(egui::Label::new(egui::RichText::new(title).strong()).truncate());
                     if solved {
                         ui.label(egui::RichText::new("✔").color(egui::Color32::DARK_GREEN));
                     }
+                    ui.add(egui::Label::new(egui::RichText::new(title).strong()).truncate());
                 });
                 let (mut rect, _response) =
                     ui.allocate_exact_size(egui::vec2(width, 10.0), egui::Sense::hover());
