@@ -15,7 +15,7 @@ Number Loom helps you explore how edits affect solvability. It can automatically
 * Supports the following file formats:
   * `webpbn`'s XML-based format (extension: `.xml` or `.pbn`)
   * The format used by the Olšák solver (extension: `.g`)
-  * Images (typically `.png`, but many formats are supported.)
+  * Images (typically `.png`, but many formats are supported.) HUMANIZE: update this: the supported image formats are now PNG, GIF, WebP and BMP (JPEG is no longer supported, and neither are formats like AVIF, EXR and TIFF).
   * `char-grid`, a plaintext grid of characters, which it attempts to infer a reasonable character-to-color mapping (extension: `.txt`)
   * `.woven`, a format designed for Number Loom, mostly to facilitate transmitting puzzles as short(ish) text strings.
   * HTML, an export-only noninteractive view of the puzzle

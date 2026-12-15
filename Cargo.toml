@@ -42,7 +42,9 @@ eval-techniques = []
 nonograms-org = ["dep:nonogrid"]
 
 [dependencies]
-image = "0.25"
+# Only the formats people use for puzzles. The defaults add encoders and decoders (AVIF, EXR, TIFF, ...)
+# that are megabytes of Wasm; see the README for what's supported.
+image = { version = "0.25", default-features = false, features = ["png", "gif", "webp", "bmp"] }
 quick-xml = "0.42.0"
 indoc = "2"
 anyhow = "1.0.93"
@@ -113,6 +115,10 @@ gloo-storage = "0.4.0"
 
 [profile.release]
 opt-level = 2 # fast and small wasm
+# These three make the Wasm about 10% smaller (at the cost of slower release builds).
+lto = "fat"
+codegen-units = 1
+panic = "abort"
 
 # Optimize all dependencies even in debug builds:
 [profile.dev.package."*"]
