@@ -54,12 +54,13 @@
     // ---- What's on the page ----
 
     // The solver's script writes its grid, timer and checkboxes as siblings, between its own
-    // <script> tag and the comments.
+    // <script> tag and the comments. There are two solvers: `nonogram.min.*.js` (an HTML table)
+    // and `nonogram2.min.*.js` (a canvas; logged-in users with the "beta" solver get this one).
     function findOriginalSolver() {
-        const script = document.querySelector('script[src*="/js/nonogram.min."]');
+        const script = document.querySelector('script[src*="/js/nonogram.min."], script[src*="/js/nonogram2.min."]');
         const end = document.getElementById('form_comment_nonogram_wrapper');
         if (!script || !end || script.parentNode !== end.parentNode ||
-            !document.getElementById('nonogram_table')) {
+            !(document.getElementById('nonogram_table') || document.getElementById('nonogram_canvas'))) {
             return null;
         }
         const wrapper = document.createElement('div');
