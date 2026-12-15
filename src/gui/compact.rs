@@ -1025,7 +1025,10 @@ mod tests {
             .collect();
         gui.canvas
             .perform(Action::ChangeColor { changes }, ActionMood::Normal);
-        gui.solve_gui.as_mut().unwrap().solver_frame(&gui.canvas);
+        gui.solve_gui
+            .as_mut()
+            .unwrap()
+            .solver_frame(&mut gui.canvas);
 
         assert!(gui.overlays(ScreenLayout::Desktop).is_empty());
         assert_eq!(gui.overlays(ScreenLayout::Compact), vec![Overlay::Solved]);

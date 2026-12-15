@@ -1443,7 +1443,7 @@ impl NonogramGui {
 
         // Whatever is on screen, the mode's background work goes on.
         match &mut self.solve_gui {
-            Some(solve_gui) => solve_gui.solver_frame(&self.canvas),
+            Some(solve_gui) => solve_gui.solver_frame(&mut self.canvas),
             None => self.editor_frame(),
         }
 

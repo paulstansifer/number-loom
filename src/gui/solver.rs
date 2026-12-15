@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{
     geometry::{CellIdx, FamilyIdx, LaneIdx},
-    puzzle::{Color, DynPuzzle, PuzzleDynOps, UNSOLVED},
+    puzzle::{BACKGROUND, Color, DynPuzzle, PuzzleDynOps, UNSOLVED},
     solve::grid_solve::LineStatus,
     user_settings::{UserSettings, consts},
 };
@@ -193,8 +193,14 @@ impl SolveGui {
             .any(|(cell, intended)| *cell != *intended && *cell != UNSOLVED)
     }
 
+    /// Whether every cell is right. A cell that's still unknown counts as right if the answer
+    /// there is background, since nobody should have to fill in the background to finish.
     pub(super) fn is_correctly_solved(canvas: &CanvasGui) -> bool {
-        *canvas.cells() == *canvas.document.solution().cells()
+        canvas
+            .cells()
+            .iter()
+            .zip(canvas.document.solution().cells())
+            .all(|(cell, answer)| cell == answer || (*cell == UNSOLVED && *answer == BACKGROUND))
     }
 
     /// Whether the compact layout's "Correctly solved" window is up: the puzzle has come out
@@ -221,10 +227,21 @@ impl SolveGui {
     }
 
     /// What the solver does every frame, whichever layout is on screen and whatever it shows.
-    pub(super) fn solver_frame(&mut self, canvas: &CanvasGui) {
+    pub(super) fn solver_frame(&mut self, canvas: &mut CanvasGui) {
         // The first time the picture comes out right, freeze the solve for playback. Later
         // completions (after an undo and a redo, say) reuse this one rather than recapturing.
         if self.replay.is_none() && Self::is_correctly_solved(canvas) {
+            // Finishing doesn't require filling in the background, but the replay should end on
+            // the finished picture, so that's a last step of the solve.
+            let changes: std::collections::HashMap<_, _> = canvas
+                .cells()
+                .iter_enumerated()
+                .filter(|(_, cell)| **cell == UNSOLVED)
+                .map(|(index, _)| (index, BACKGROUND))
+                .collect();
+            if !changes.is_empty() {
+                canvas.perform(Action::ChangeColor { changes }, ActionMood::Normal);
+            }
             self.replay = Some(Replay::new(canvas));
             let _ = UserSettings::mark_puzzle_solved(&canvas.document.get_or_make_up_title());
         }
@@ -1452,5 +1469,66 @@ mod replay_tests {
                 "{across} across"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod lenient_solve_tests {
+    use super::*;
+    use crate::gui::NonogramGui;
+    use crate::puzzle::{Document, DynSolution, Solution};
+
+    /// A 2×2 picture with one filled cell, opened for solving.
+    fn solving_gui() -> NonogramGui {
+        let mut solution = Solution::blank_bw(2, 2);
+        solution.cells[CellIdx(0)] = Color(1);
+        NonogramGui::new_solving(Document::from_solution(
+            DynSolution::Square(solution),
+            "test".to_string(),
+        ))
+    }
+
+    fn paint(canvas: &mut CanvasGui, cell: CellIdx, color: Color) {
+        canvas.perform(
+            Action::ChangeColor {
+                changes: [(cell, color)].into(),
+            },
+            ActionMood::Normal,
+        );
+    }
+
+    /// Unknown cells are fine where the answer is background; filling in the rest of the
+    /// background is then a last step of the replay.
+    #[test]
+    fn unknown_background_is_solved_and_gets_filled_in() {
+        let mut gui = solving_gui();
+        assert!(!SolveGui::is_correctly_solved(&gui.canvas));
+
+        paint(&mut gui.canvas, CellIdx(1), BACKGROUND);
+        paint(&mut gui.canvas, CellIdx(0), Color(1));
+        assert!(SolveGui::is_correctly_solved(&gui.canvas));
+        assert!(gui.canvas.cells().contains(&UNSOLVED));
+
+        let solve_gui = gui.solve_gui.as_mut().unwrap();
+        solve_gui.solver_frame(&mut gui.canvas);
+
+        assert!(!gui.canvas.cells().contains(&UNSOLVED));
+        assert!(SolveGui::is_correctly_solved(&gui.canvas));
+        let replay = solve_gui.replay.as_ref().unwrap();
+        assert_eq!(replay.len(&gui.canvas), 3);
+        assert_eq!(
+            replay.frame(&gui.canvas, 3),
+            *gui.canvas.document.solution().cells()
+        );
+    }
+
+    /// A wrong cell, or an unknown one where the answer isn't background, isn't a solve.
+    #[test]
+    fn mistakes_and_gaps_are_not_solved() {
+        let mut gui = solving_gui();
+        paint(&mut gui.canvas, CellIdx(0), BACKGROUND);
+        assert!(!SolveGui::is_correctly_solved(&gui.canvas));
+        paint(&mut gui.canvas, CellIdx(0), UNSOLVED);
+        assert!(!SolveGui::is_correctly_solved(&gui.canvas));
     }
 }
