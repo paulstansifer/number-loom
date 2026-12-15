@@ -1,8 +1,8 @@
 name: Publish to GitHub Pages
 
 # Publishes the web build of the app at https://paulstansifer.github.io/number-loom/, along with
-# the puzzle library, `puzzles.zip`. Both go in one workflow because each Pages deployment
-# replaces the whole site.
+# the puzzle library, `puzzles.zip`, and the pieces of the nonograms.org userscript. All of these go
+# in one workflow because each Pages deployment replaces the whole site.
 #
 # The in-app puzzle library fetches https://paulstansifer.github.io/number-loom/puzzles.zip.
 # It has to be Pages rather than a release asset: a release download redirects to another host,
@@ -46,6 +46,12 @@ jobs:
         # `pages.html` frames the app with some explanation; trunk still names the result
         # `index.html`. (itch.io gets the bare `index.html` instead.)
         run: trunk build --release --dist _site pages.html
+      - name: Build the nonograms.org solver
+        # The userscript puts this in a frame; see "The nonograms.org userscript" in DEVELOPING.md.
+        # Built after the app above, since trunk empties the directory it builds into.
+        run: trunk build --release --dist _site/embed embed.html
+      - name: Copy the userscript
+        run: cp userscript/nonograms-org.user.js _site/
       - name: Create zip archive
         # Zipped from inside `puzzles/`, so entries are bare filenames with no directory prefix.
         run: (cd puzzles && zip -r ../_site/puzzles.zip .)

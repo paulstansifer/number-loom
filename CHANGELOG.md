@@ -2,6 +2,7 @@
 
 ## Future
 ### Added
+ - HUMANIZE: A userscript that puts Number Loom in place of the solver on nonograms.org (see the README).
  - Unconditionally display a red "X" on lines that contradict their clues (this uses "skim" logic only)
 ### Changed
  - HUMANIZE: A puzzle now counts as solved even if unknown cells remain where the answer is background; the replay ends by filling those in.

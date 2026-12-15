@@ -124,6 +124,13 @@ There's also count of the current contiguous line (in each direction) in the "cl
 
 Note: indicators only appear if some cell can be shown to have a particular color (including the background color) with line logic. However, the automatic solver can "partially solve" cells by ruling out some colors, and that partial information can be used by other lines. Therefore, on multicolor puzzles, it's possible for a solvable puzzle to at some point have no line-progress indicators!
 
+## nonograms.org
+
+HUMANIZE: There's a userscript (for Violentmonkey, including on Firefox for Android) that replaces the
+solver on nonograms.org with Number Loom, and tells the site when you solve a puzzle. Install it from
+https://paulstansifer.github.io/number-loom/nonograms-org.user.js. Your progress is kept in your browser,
+and the site's own solver is one button away.
+
 ## Variants
 ### Trianograms
 
