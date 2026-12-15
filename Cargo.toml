@@ -10,6 +10,12 @@ path = "src/bin/bench-pbnsolve.rs"
 required-features = ["bench-pbnsolve"]
 
 # This is used to evaluate different "human-like" solve techniques, also hidden.
+# The solver for the nonograms.org userscript, as its own Wasm app (see `embed.html`).
+[[bin]]
+name = "nonograms-org-embed"
+path = "src/bin/nonograms-org-embed.rs"
+required-features = ["nonograms-org"]
+
 [[bin]]
 name = "eval-techniques"
 path = "src/bin/eval-techniques.rs"
@@ -32,6 +38,8 @@ exclude = ["examples/", "media/icon.xcf"]
 [features]
 bench-pbnsolve = []
 eval-techniques = []
+# The cut-down solver for the nonograms.org userscript; see `DEVELOPING.md`.
+nonograms-org = ["dep:nonogrid"]
 
 [dependencies]
 image = "0.25"
@@ -66,6 +74,9 @@ brotli = "9.0.0"
 web-time = "1.1.0"
 typed-index-collections = { version = "3.5.0", features = ["serde", "std"] }
 rand = "0.10.3"
+# Only for reading nonograms.org's obfuscated puzzle data. No default features: `std_time` would
+# panic on Wasm, and the rest is a CLI.
+nonogrid = { version = "0.7.3", default-features = false, optional = true }
 
 [dev-dependencies]
 egui_kittest = "0.37"
@@ -92,6 +103,8 @@ wasm-bindgen-futures = "0.4.50"
 # These three are needed to just make yield work!
 web-sys = { version = "0.3.77", features = [
     "History",
+    "Window",
+    "Location",
 ] } # `History`: for `clear_url_hash`
 js-sys = "0.3.77"
 wasm-bindgen = "0.2.100"

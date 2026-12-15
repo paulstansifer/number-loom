@@ -629,49 +629,51 @@ impl NonogramGui {
             });
         });
 
-        // Unlike the desktop's toolbar, choosing the mode that's already on does nothing:
-        // starting the solve over is too easy to do by accident on a phone.
-        let solving = self.solve_gui.is_some();
-        let (mut edit, mut puzzle) = (false, false);
-        ui.columns(2, |columns| {
-            let mode = |ui: &mut egui::Ui, label: &str, selected: bool| {
-                ui.add(
-                    egui::Button::new(label)
-                        .toggled(ui, selected)
-                        .min_size(Vec2::new(ui.available_width(), 0.0)),
-                )
-                .clicked()
-                    && !selected
-            };
-            edit = mode(&mut columns[0], "Edit", !solving);
-            puzzle = mode(&mut columns[1], "Puzzle", solving);
-        });
-        if edit {
-            self.exit_solve_mode();
-            close = true;
-        }
-        if puzzle {
-            self.enter_solve_mode();
-            close = true;
-        }
-
-        ui.add_space(SECTION_GAP);
-        ui.add(SectionHeading("File"));
-        for (label, item) in [
-            ("New", FileItem::New),
-            ("Library", FileItem::Library),
-            ("Open", FileItem::Open),
-            ("Save/share", FileItem::SaveShare),
-        ] {
-            if menu_item(ui, label) {
-                match item {
-                    FileItem::New => self.open_new_dialog(),
-                    FileItem::Library => self.open_library(),
-                    FileItem::Open => self.open_file(),
-                    // A link is the easiest thing to share from a phone.
-                    FileItem::SaveShare => self.open_save_share(true),
-                }
+        if !self.embedded {
+            // Unlike the desktop's toolbar, choosing the mode that's already on does nothing:
+            // starting the solve over is too easy to do by accident on a phone.
+            let solving = self.solve_gui.is_some();
+            let (mut edit, mut puzzle) = (false, false);
+            ui.columns(2, |columns| {
+                let mode = |ui: &mut egui::Ui, label: &str, selected: bool| {
+                    ui.add(
+                        egui::Button::new(label)
+                            .toggled(ui, selected)
+                            .min_size(Vec2::new(ui.available_width(), 0.0)),
+                    )
+                    .clicked()
+                        && !selected
+                };
+                edit = mode(&mut columns[0], "Edit", !solving);
+                puzzle = mode(&mut columns[1], "Puzzle", solving);
+            });
+            if edit {
+                self.exit_solve_mode();
                 close = true;
+            }
+            if puzzle {
+                self.enter_solve_mode();
+                close = true;
+            }
+
+            ui.add_space(SECTION_GAP);
+            ui.add(SectionHeading("File"));
+            for (label, item) in [
+                ("New", FileItem::New),
+                ("Library", FileItem::Library),
+                ("Open", FileItem::Open),
+                ("Save/share", FileItem::SaveShare),
+            ] {
+                if menu_item(ui, label) {
+                    match item {
+                        FileItem::New => self.open_new_dialog(),
+                        FileItem::Library => self.open_library(),
+                        FileItem::Open => self.open_file(),
+                        // A link is the easiest thing to share from a phone.
+                        FileItem::SaveShare => self.open_save_share(true),
+                    }
+                    close = true;
+                }
             }
         }
 

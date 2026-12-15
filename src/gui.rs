@@ -3,6 +3,8 @@ mod auto_button;
 mod back_button;
 mod canvas;
 mod compact;
+#[cfg(feature = "nonograms-org")]
+pub mod embed;
 pub mod gallery;
 mod input_mode;
 mod outline_text;
@@ -544,6 +546,10 @@ pub struct NonogramGui {
     #[serde(skip)]
     #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
     saving: session::SaveState,
+    /// Whether this is the cut-down solver embedded in another site (see `embed.rs`): just the
+    /// puzzle, with no editor and nothing to load or save.
+    #[serde(skip)]
+    embedded: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -1130,6 +1136,7 @@ impl NonogramGui {
             save_share: None,
             input_mode: InputMode::default(),
             saving: session::SaveState::default(),
+            embedded: false,
         }
     }
 
@@ -1270,6 +1277,14 @@ impl NonogramGui {
         let mut gui = Self::new(document);
         gui.canvas.test_solving = TestSolving::Opened { shown: false };
         gui.enter_solve_mode();
+        gui
+    }
+
+    /// For the solver embedded in another site: `document` in solve mode, with the editor and
+    /// everything about files left out.
+    pub fn new_embedded(document: Document) -> Self {
+        let mut gui = Self::new_solving(document);
+        gui.embedded = true;
         gui
     }
 

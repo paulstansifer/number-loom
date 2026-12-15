@@ -205,27 +205,29 @@ impl NonogramGui {
             {
                 self.view.zoom_out();
             }
-            if ui.button("New").clicked() {
-                self.open_new_dialog();
-            }
-            if ui.button("Library").clicked() {
-                self.open_library();
-            }
-            if ui.button("Open").clicked() {
-                self.open_file();
-            }
-            if ui.button("Save/share").clicked() {
-                self.open_save_share(false);
-            }
+            if !self.embedded {
+                if ui.button("New").clicked() {
+                    self.open_new_dialog();
+                }
+                if ui.button("Library").clicked() {
+                    self.open_library();
+                }
+                if ui.button("Open").clicked() {
+                    self.open_file();
+                }
+                if ui.button("Save/share").clicked() {
+                    self.open_save_share(false);
+                }
 
-            ui.separator();
+                ui.separator();
 
-            let solving = self.solve_gui.is_some();
-            if ui.selectable_label(!solving, "Edit").clicked() {
-                self.exit_solve_mode();
-            }
-            if ui.selectable_label(solving, "Puzzle").clicked() {
-                self.enter_solve_mode();
+                let solving = self.solve_gui.is_some();
+                if ui.selectable_label(!solving, "Edit").clicked() {
+                    self.exit_solve_mode();
+                }
+                if ui.selectable_label(solving, "Puzzle").clicked() {
+                    self.enter_solve_mode();
+                }
             }
         });
     }
