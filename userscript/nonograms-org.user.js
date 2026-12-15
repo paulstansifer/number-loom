@@ -2,7 +2,7 @@
 // @name         Number Loom for nonograms.org
 // @namespace    https://github.com/paulstansifer/number-loom
 // @version      0.1.0
-// @description  HUMANIZE: Replaces the solver on nonograms.org with Number Loom.
+// @description  A replacement solver interface for nonograms.org.
 // @homepageURL  https://github.com/paulstansifer/number-loom
 // @downloadURL  https://paulstansifer.github.io/number-loom/nonograms-org.user.js
 // @updateURL    https://paulstansifer.github.io/number-loom/nonograms-org.user.js
@@ -98,10 +98,10 @@
     const statusBox = document.createElement('span');
     statusBox.className = 'nl-status';
     const status = document.createElement('span');
-    const retryButton = button('HUMANIZE: Retry', () => report(pendingSecs()));
+    const retryButton = button('Retry', () => report(pendingSecs()));
     retryButton.style.display = 'none';
     statusBox.append(status, ' ', retryButton);
-    const fullscreenButton = button('HUMANIZE: Fullscreen', toggleFullscreen);
+    const fullscreenButton = button('Fullscreen', toggleFullscreen);
     const switchButton = button('', () => setUsingOriginal(!usingOriginal()));
     bar.append(statusBox, fullscreenButton);
     root.append(bar);
@@ -146,8 +146,8 @@
         original.style.display = useOriginal ? '' : 'none';
         root.style.display = useOriginal ? 'none' : '';
         switchButton.textContent = useOriginal
-            ? 'HUMANIZE: Use Number Loom'
-            : "HUMANIZE: Use the site's solver";
+            ? 'Use Number Loom'
+            : 'Use the original interface';
         if (useOriginal && fullscreen) {
             toggleFullscreen();
         }
@@ -162,7 +162,7 @@
     }
 
     function startFrame() {
-        setStatus('HUMANIZE: Loading Number Loom…');
+        setStatus('Loading Number Loom…');
         frame = document.createElement('iframe');
         frame.title = 'Number Loom';
         frame.src = EMBED_URL + '#nnorg=' + encodeURIComponent(JSON.stringify(d));
@@ -178,7 +178,7 @@
             frame = null;
         }
         failed = true;
-        setStatus('HUMANIZE: Number Loom did not load, so this is the site\'s own solver.');
+        setStatus('Failed to load Number Loom!');
         show();
     }
 
@@ -189,7 +189,7 @@
     function toggleFullscreen() {
         fullscreen = !fullscreen;
         root.classList.toggle('nl-full', fullscreen);
-        fullscreenButton.textContent = fullscreen ? 'HUMANIZE: Exit fullscreen' : 'HUMANIZE: Fullscreen';
+        fullscreenButton.textContent = fullscreen ? 'Exit fullscreen' : 'Fullscreen';
         document.documentElement.style.overflow = fullscreen ? 'hidden' : '';
         // A phone should show this at its own width, so that Number Loom gets a phone-sized window
         // (and its compact layout). The site already asks for that, and gets it; but if some page
@@ -264,11 +264,11 @@
                 throw new Error(response.ok ? 'unexpected answer' : 'status ' + response.status);
             }
             localStorage.removeItem(pendingKey);
-            setStatus('HUMANIZE: Solved in ' + formatTime(secs) + '! nonograms.org has been told.');
+            setStatus('Solved in ' + formatTime(secs) + '!');
             revealTitle();
         } catch (e) {
-            setStatus('HUMANIZE: Solved in ' + formatTime(secs) + ', but nonograms.org could not be told (' +
-                e.message + ').');
+            setStatus('Solved in ' + formatTime(secs) + '; error updating nonograms.org: ' +
+                e.message + '.');
             retryButton.style.display = '';
         }
     }
