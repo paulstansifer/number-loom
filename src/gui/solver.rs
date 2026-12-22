@@ -1127,17 +1127,19 @@ fn draw_hover_strip(
     let size = match orientation {
         Orientation::Horizontal => Vec2::new(pad, scale * lines as f32),
         Orientation::Vertical => Vec2::new(scale * lines as f32, pad),
-    };
+    } + Vec2::new(2.0, 2.0);
     let (response, painter) = ui.allocate_painter(size, egui::Sense::hover());
     let Some(h) = hint else { return };
+    // Match the canvas's 1px border shrink so line centers align with the grid.
+    let rect = response.rect.shrink(1.0);
     let center = match orientation {
         Orientation::Horizontal => Pos2::new(
-            response.rect.min.x + pad / 2.0,
-            response.rect.min.y + (h.line as f32 + 0.5) * scale,
+            rect.min.x + pad / 2.0,
+            rect.min.y + (h.line as f32 + 0.5) * scale,
         ),
         Orientation::Vertical => Pos2::new(
-            response.rect.min.x + (h.line as f32 + 0.5) * scale,
-            response.rect.min.y + pad / 2.0,
+            rect.min.x + (h.line as f32 + 0.5) * scale,
+            rect.min.y + pad / 2.0,
         ),
     };
     draw_bare_number(ui, &painter, center, &h.len.to_string(), scale, h.rgb);
@@ -1184,6 +1186,8 @@ fn draw_clues<C: crate::puzzle::Clue>(
         // Clicking a clue box checks it off by hand; see `SolveGui::toggle_checked_clue`.
         egui::Sense::click(),
     );
+    // Match the canvas's 1px border shrink so clue boxes and analysis marks align with the grid.
+    let rect = response.rect.shrink(1.0);
 
     // Where a click landed, if this gutter took one this frame, and which clue it fell on.
     let click_pos = response
@@ -1204,12 +1208,12 @@ fn draw_clues<C: crate::puzzle::Clue>(
         // The indicator strip against the grid, where the analysis mark goes.
         let center = match orientation {
             Orientation::Horizontal => Pos2::new(
-                response.rect.max.x - puzz_padding / 2.0,
-                response.rect.min.y + (i as f32 + 0.5) * scale,
+                rect.max.x - puzz_padding / 2.0,
+                rect.min.y + (i as f32 + 0.5) * scale,
             ),
             Orientation::Vertical => Pos2::new(
-                response.rect.min.x + (i as f32 + 0.5) * scale,
-                response.rect.max.y - puzz_padding / 2.0,
+                rect.min.x + (i as f32 + 0.5) * scale,
+                rect.max.y - puzz_padding / 2.0,
             ),
         };
         if marks.skim.get(i).is_some_and(|skim| skim.is_err()) {
@@ -1220,8 +1224,8 @@ fn draw_clues<C: crate::puzzle::Clue>(
 
         let line_clues = &clues_vec[i];
         let mut current_pos = match orientation {
-            Orientation::Horizontal => response.rect.max.x - puzz_padding,
-            Orientation::Vertical => response.rect.max.y - puzz_padding,
+            Orientation::Horizontal => rect.max.x - puzz_padding,
+            Orientation::Vertical => rect.max.y - puzz_padding,
         };
 
         // A resolved clue is drawn as a bare number: its box has nothing left to tell the solver,
@@ -1245,10 +1249,10 @@ fn draw_clues<C: crate::puzzle::Clue>(
                 let corner = match orientation {
                     Orientation::Horizontal => Pos2::new(
                         current_pos - box_side,
-                        response.rect.min.y + (i as f32) * scale + box_margin,
+                        rect.min.y + (i as f32) * scale + box_margin,
                     ),
                     Orientation::Vertical => Pos2::new(
-                        response.rect.min.x + (i as f32) * scale + box_margin,
+                        rect.min.x + (i as f32) * scale + box_margin,
                         current_pos - box_side,
                     ),
                 };
@@ -1328,7 +1332,7 @@ fn draw_clues<C: crate::puzzle::Clue>(
                 Orientation::Horizontal => {
                     let grid_edge = response.rect.max.x + 1.0;
                     for offset in [0, 1] {
-                        let y = response.rect.min.y + 1.0 + ((i + offset) as f32) * scale;
+                        let y = rect.min.y + ((i + offset) as f32) * scale;
                         painter.line_segment(
                             [Pos2::new(end_pos, y), Pos2::new(grid_edge, y)],
                             stroke,
@@ -1338,7 +1342,7 @@ fn draw_clues<C: crate::puzzle::Clue>(
                 Orientation::Vertical => {
                     let grid_edge = response.rect.max.y + 1.0;
                     for offset in [0, 1] {
-                        let x = response.rect.min.x + 1.0 + ((i + offset) as f32) * scale;
+                        let x = rect.min.x + ((i + offset) as f32) * scale;
                         painter.line_segment(
                             [Pos2::new(x, end_pos), Pos2::new(x, grid_edge)],
                             stroke,
