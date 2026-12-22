@@ -377,7 +377,7 @@ impl SolveGui {
                 let rgb = color_info(picture.palette(), color).rgb;
                 let text = if color == UNSOLVED { "?" } else { " " };
 
-                // One run per clue family: two arms each for a square grid.
+                // (Not triangular, so there are two clue families)
                 // `arm_directions` lists each family's two directions adjacently, matching
                 // the `(backward, forward)` pairs `runs_at_cell` returns.
                 let runs = picture.runs_at_cell(&cells, cell);
@@ -391,7 +391,7 @@ impl SolveGui {
                             continue;
                         };
                         if *count == 0 {
-                            continue;
+                            continue;  // Omit arm if there's nothing in that direction
                         }
                         let at = center + Vec2::new(dir.x * scale, dir.y * scale);
                         draw_string_in_box(
@@ -614,12 +614,19 @@ impl SolveGui {
                     let checked = &canvas.checked_clues;
                     // The gutter numbers its lines within the family, so it gets plain slices:
                     // an index into one of these is a line number, not a `LaneIdx`.
-                    let marks = |family: FamilyIdx| GutterMarks {
-                        analysis: line_analysis.map(|la| &la[lane_map.family_range(family)].raw),
-                        fixed: fixed_clues.map(|fc| &fc[lane_map.family_range(family)].raw),
-                        skim: &self.skim.val[lane_map.family_range(family)].raw,
-                        checked,
-                        is_stale,
+                    let marks = |family: FamilyIdx| {
+                        let hovered_line = self.hovered_cell.and_then(|cell| {
+                            let lane = lane_map.memberships[cell].get(usize::from(family))?.lane;
+                            Some(lane_map.split_family(lane).1)
+                        });
+                        GutterMarks {
+                            analysis: line_analysis.map(|la| &la[lane_map.family_range(family)].raw),
+                            fixed: fixed_clues.map(|fc| &fc[lane_map.family_range(family)].raw),
+                            skim: &self.skim.val[lane_map.family_range(family)].raw,
+                            checked,
+                            is_stale,
+                            hovered_line,
+                        }
                     };
                     let col_clicked = draw_dyn_clues(
                         ui,
@@ -860,6 +867,8 @@ pub struct GutterMarks<'a> {
     pub checked: &'a HashSet<ClueId>,
     /// Whether the analysis predates the picture as it now stands.
     pub is_stale: bool,
+    /// The line in this family containing the hovered cell, if any.
+    pub hovered_line: Option<usize>,
 }
 
 /// The little mark showing how hard a line is to crack: a letter grade (see
@@ -1302,6 +1311,39 @@ fn draw_clues<C: crate::puzzle::Clue>(
                 } else if !fixed {
                     // A resolved clue's caps are left to the silhouette outline drawn above.
                     super::triano::draw_cap(&painter, color_info, rect);
+                }
+            }
+        }
+
+        // Visually extend the hovered cell's two adjacent grid lines out to the end of this
+        // lane's clues (or the indicator strip if the lane has no clues).
+        if marks.hovered_line == Some(i) {
+            let end_pos = if line_clues.is_empty() {
+                current_pos
+            } else {
+                current_pos + between_clues
+            };
+            let stroke = egui::Stroke::new(1.0, egui::Color32::from_black_alpha(64));
+            match orientation {
+                Orientation::Horizontal => {
+                    let grid_edge = response.rect.max.x + 1.0;
+                    for offset in [0, 1] {
+                        let y = response.rect.min.y + 1.0 + ((i + offset) as f32) * scale;
+                        painter.line_segment(
+                            [Pos2::new(end_pos, y), Pos2::new(grid_edge, y)],
+                            stroke,
+                        );
+                    }
+                }
+                Orientation::Vertical => {
+                    let grid_edge = response.rect.max.y + 1.0;
+                    for offset in [0, 1] {
+                        let x = response.rect.min.x + 1.0 + ((i + offset) as f32) * scale;
+                        painter.line_segment(
+                            [Pos2::new(x, end_pos), Pos2::new(x, grid_edge)],
+                            stroke,
+                        );
+                    }
                 }
             }
         }

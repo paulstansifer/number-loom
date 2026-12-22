@@ -199,6 +199,52 @@ pub(super) fn draw_clue_gutters(
     }
 }
 
+/// Shapes extending the two grid lines adjacent to each lane containing `cell` out to the end
+/// of that lane's clues (or the indicator strip if the lane has no clues).
+pub(super) fn hovered_lane_guide_shapes(
+    picture: &DynSolution,
+    overlay: &ClueOverlay<'_>,
+    cell: CellIdx,
+    to_screen: &egui::emath::RectTransform,
+) -> Vec<egui::Shape> {
+    let memberships = &overlay.puzzle.lane_map().memberships[cell];
+    let stroke = egui::Stroke::new(1.0, egui::Color32::from_black_alpha(64));
+    let mut shapes = Vec::with_capacity(memberships.len() * 2);
+
+    for (_, gutter) in picture.gutters() {
+        for g in gutter {
+            if !memberships.iter().any(|m| m.lane == g.lane) {
+                continue;
+            }
+            let count = expressed_clues(overlay.puzzle, g).len();
+            let reach = if count == 0 {
+                crate::layout::CLUE_PAD
+            } else {
+                crate::layout::CLUE_PAD
+                    + count as f32 * crate::layout::CLUE_BOX
+                    + (count - 1) as f32 * crate::layout::CLUE_GAP
+            };
+            let half_edge = crate::layout::Vec2::new(g.edge_dir.x * 0.5, g.edge_dir.y * 0.5);
+            let ext = crate::layout::Vec2::new(g.outward.x * reach, g.outward.y * reach);
+            for sign in [-1.0_f32, 1.0_f32] {
+                let p = Point::new(
+                    g.anchor.x + sign * half_edge.x,
+                    g.anchor.y + sign * half_edge.y,
+                );
+                let q = Point::new(p.x + ext.x, p.y + ext.y);
+                shapes.push(egui::Shape::line_segment(
+                    [
+                        to_screen * Pos2::new(p.x, p.y),
+                        to_screen * Pos2::new(q.x, q.y),
+                    ],
+                    stroke,
+                ));
+            }
+        }
+    }
+    shapes
+}
+
 /// The sidebar's hover readout: the hovered cell in the middle, ringed by the block lengths
 /// running out of it in each of the six lane directions.
 ///

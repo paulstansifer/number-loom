@@ -237,6 +237,11 @@ impl CanvasGui {
                 scale,
                 &to_screen,
             );
+            if let Some(cell) = hovered_cell {
+                shapes.extend(triddler::hovered_lane_guide_shapes(
+                    picture, overlay, cell, &to_screen,
+                ));
+            }
         }
 
         // Grid lines, precomputed by the geometry: one boundary per lane, with every fifth one
