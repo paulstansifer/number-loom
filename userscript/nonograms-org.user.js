@@ -92,7 +92,7 @@
         #nl-root .nl-bar button { font-size: 14px; line-height: 16px; padding: 6px 10px;
                                   display: inline-flex; align-items: center; }
         #nl-root .nl-bar .material-symbols-outlined { font-size: 18px; line-height: 16px; }
-        #nl-root iframe { display: block; width: 100%; height: 80vh; min-height: 480px;
+        #nl-root iframe { display: block; width: 100%; height: clamp(400px, 55vh, 600px);
                           border: 1px solid #888; background: #909090; }
         #nl-root.nl-full { position: fixed; inset: 0; z-index: 2147483647; margin: 0;
                            background: #f0f0f0; display: flex; flex-direction: column; }
