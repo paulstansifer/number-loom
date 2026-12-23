@@ -75,44 +75,51 @@
         return wrapper;
     }
 
+    const iconFont = document.createElement('link');
+    iconFont.rel = 'stylesheet';
+    iconFont.href = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&icon_names=fullscreen,fullscreen_exit';
+    document.head.appendChild(iconFont);
+
     const style = document.createElement('style');
     style.textContent = `
         #nl-root { margin: 8px 0 16px; }
+        #nl-root.nl-original { margin: 4px 0; }
+        #nl-root.nl-original iframe,
+        #nl-root.nl-original .nl-fullscreen { display: none; }
         #nl-root .nl-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
                            padding: 4px 0; font-size: 14px; }
         #nl-root .nl-status { flex: 1 1 200px; }
-        #nl-root .nl-bar button { font-size: 14px; padding: 6px 10px; }
+        #nl-root .nl-bar button { font-size: 14px; line-height: 16px; padding: 6px 10px;
+                                  display: inline-flex; align-items: center; }
+        #nl-root .nl-bar .material-symbols-outlined { font-size: 18px; line-height: 16px; }
         #nl-root iframe { display: block; width: 100%; height: 80vh; min-height: 480px;
                           border: 1px solid #888; background: #909090; }
         #nl-root.nl-full { position: fixed; inset: 0; z-index: 2147483647; margin: 0;
                            background: #f0f0f0; display: flex; flex-direction: column; }
         #nl-root.nl-full iframe { flex: 1 1 auto; height: auto; min-height: 0; border: 0; }
-        #nl-root.nl-full .nl-bar { padding: 4px 8px; }
-        #nl-switch { margin: 4px 0; }`;
+        #nl-root.nl-full .nl-bar { padding: 4px 8px; }`;
     document.head.appendChild(style);
 
     const root = document.createElement('div');
     root.id = 'nl-root';
     const bar = document.createElement('div');
     bar.className = 'nl-bar';
-    // The status and the retry button go wherever there's a solver showing to put them next to.
     const statusBox = document.createElement('span');
     statusBox.className = 'nl-status';
     const status = document.createElement('span');
     const retryButton = button('Retry', () => report(pendingSecs()));
     retryButton.style.display = 'none';
     statusBox.append(status, ' ', retryButton);
-    const fullscreenButton = button('Fullscreen', toggleFullscreen);
+    const fullscreenIcon = document.createElement('span');
+    fullscreenIcon.className = 'material-symbols-outlined';
+    fullscreenIcon.setAttribute('aria-hidden', 'true');
+    const fullscreenButton = button('', toggleFullscreen);
+    fullscreenButton.className = 'nl-fullscreen';
+    fullscreenButton.append(fullscreenIcon);
     const switchButton = button('', () => setUsingOriginal(!usingOriginal()));
-    bar.append(statusBox, fullscreenButton);
+    bar.append(switchButton, fullscreenButton, statusBox);
     root.append(bar);
     original.parentNode.insertBefore(root, original);
-
-    // Always visible, above whichever solver is showing.
-    const switchBar = document.createElement('div');
-    switchBar.id = 'nl-switch';
-    switchBar.append(switchButton);
-    root.parentNode.insertBefore(switchBar, root);
 
     function button(label, onclick) {
         const b = document.createElement('button');
@@ -142,20 +149,22 @@
         show();
     }
 
+    function updateFullscreenButton() {
+        const label = fullscreen ? 'Exit fullscreen' : 'Fullscreen';
+        fullscreenIcon.textContent = fullscreen ? 'fullscreen_exit' : 'fullscreen';
+        fullscreenButton.title = label;
+        fullscreenButton.setAttribute('aria-label', label);
+    }
+
     function show() {
         const useOriginal = usingOriginal();
         original.style.display = useOriginal ? '' : 'none';
-        root.style.display = useOriginal ? 'none' : '';
+        root.classList.toggle('nl-original', useOriginal);
         switchButton.textContent = useOriginal
             ? 'Use Number Loom'
             : 'Use the original interface';
         if (useOriginal && fullscreen) {
             toggleFullscreen();
-        }
-        if (useOriginal) {
-            switchBar.append(' ', statusBox);
-        } else {
-            bar.prepend(statusBox);
         }
         if (!useOriginal && !frame) {
             startFrame();
@@ -190,7 +199,7 @@
     function toggleFullscreen() {
         fullscreen = !fullscreen;
         root.classList.toggle('nl-full', fullscreen);
-        fullscreenButton.textContent = fullscreen ? 'Exit fullscreen' : 'Fullscreen';
+        updateFullscreenButton();
         document.documentElement.style.overflow = fullscreen ? 'hidden' : '';
         // A phone should show this at its own width, so that Number Loom gets a phone-sized window
         // (and its compact layout). The site already asks for that, and gets it; but if some page
@@ -292,6 +301,7 @@
 
     // ---- Go ----
 
+    updateFullscreenButton();
     show();
     // A solve that the site never heard about (the connection dropped, say): try again.
     if (Number.isFinite(pendingSecs())) {
