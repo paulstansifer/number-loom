@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::formats::partial_cells::has_progress;
+use crate::gui::toolbar::PuzzleType::OrthoNonogram;
 use crate::puzzle::UncertainDocument;
 use crate::user_settings::UserSettings;
 
@@ -15,15 +16,16 @@ pub enum LibraryStatus {
     Failed(String),
 }
 
+// A simplified version (as opposed to `ClueStyle`/`GridKind`) for the UI
 #[derive(PartialEq, Eq)]
-enum NewPuzzleShape {
-    Square,
-    Triangular,
+enum PuzzleType {
+    OrthoNonogram,
+    OrthoTrianogram,
+    Triddler,
 }
 
 pub(super) struct NewPuzzleDialog {
-    shape: NewPuzzleShape,
-    clue_style: crate::puzzle::ClueStyle,
+    puz_type: PuzzleType,
 }
 
 /// How far before an overlaid button a text box's text starts to fade out.
@@ -115,15 +117,17 @@ const NEW_TRI_SIDE: i32 = 5;
 impl NewPuzzleDialog {
     /// A blank puzzle, of the shape and with the clues chosen.
     fn new_document(&self) -> Document {
-        let new_solution = match self.shape {
-            NewPuzzleShape::Square => {
+        let new_solution = match self.puz_type {
+            PuzzleType::OrthoNonogram | PuzzleType::OrthoTrianogram => {
                 let (x_size, y_size) = NEW_SQUARE_SIZE;
+                let (clue_style, palette) = match self.puz_type {
+                    PuzzleType::OrthoNonogram => (ClueStyle::Nono, import::bw_palette()),
+                    PuzzleType::OrthoTrianogram => (ClueStyle::Triano, import::triano_palette()),
+                    _ => unreachable!(),
+                };
                 DynSolution::Square(Solution::new(
-                    self.clue_style,
-                    match self.clue_style {
-                        ClueStyle::Nono => import::bw_palette(),
-                        ClueStyle::Triano => import::triano_palette(),
-                    },
+                    clue_style,
+                    palette,
                     crate::geometry::Geometry::new(crate::geometry::Rect {
                         width: x_size,
                         height: y_size,
@@ -131,7 +135,7 @@ impl NewPuzzleDialog {
                     vec![BACKGROUND; x_size * y_size].into(),
                 ))
             }
-            NewPuzzleShape::Triangular => {
+            PuzzleType::Triddler => {
                 let geometry =
                     crate::geometry::Geometry::new(crate::geometry::Outline::hexagon(NEW_TRI_SIDE));
                 let cells = vec![BACKGROUND; geometry.cell_count()].into();
@@ -160,6 +164,12 @@ pub(super) struct SaveShareDialog {
     /// A share string pasted in, to load.
     pasted: String,
     quality_warnings: Vec<String>,
+}
+
+enum SaveShareAction {
+    Save,
+    Load(Document),
+    Cancel
 }
 
 impl SaveShareDialog {
@@ -233,10 +243,8 @@ impl NonogramGui {
     }
 
     pub(super) fn open_new_dialog(&mut self) {
-        let clue_style = self.canvas.document.solution().clue_style();
         self.new_dialog = Some(NewPuzzleDialog {
-            shape: NewPuzzleShape::Square,
-            clue_style,
+            puz_type: OrthoNonogram,
         });
     }
 
@@ -294,34 +302,46 @@ impl NonogramGui {
         }
     }
 
-    /// The New puzzle dialog, if it's open. Returns the new puzzle, once it's been asked for.
+    /// A dialog for creating a new puzzle. Returns the new puzzle, once it's been asked for.
     fn new_puzzle_dialog(&mut self, ctx: &egui::Context, layout: ScreenLayout) -> Option<Document> {
         let dialog = self.new_dialog.as_mut()?;
         let mut new_document = None;
+        let mut canceled = false;
         let (_, back) = compact::dialog(
             ctx,
             layout,
             egui::Window::new("New puzzle"),
             "New puzzle",
             |ui| {
-                ui.horizontal(|ui| {
-                    ui.radio_value(&mut dialog.shape, NewPuzzleShape::Square, "Square");
-                    ui.radio_value(&mut dialog.shape, NewPuzzleShape::Triangular, "Triddler");
-                });
+                ui.radio_value(
+                    &mut dialog.puz_type,
+                    PuzzleType::OrthoNonogram,
+                    "Traditional",
+                );
+                ui.radio_value(
+                    &mut dialog.puz_type,
+                    PuzzleType::OrthoTrianogram,
+                    "Trianogram (cells may include triangles)",
+                );
+                ui.radio_value(
+                    &mut dialog.puz_type,
+                    PuzzleType::Triddler,
+                    "Triddler (hexagonal grid of triangles)",
+                );
 
-                // Trianogram clues on a triddler are rejected at construction, so the clue style
-                // is only a choice for a square puzzle.
-                if dialog.shape == NewPuzzleShape::Square {
-                    ui.radio_value(&mut dialog.clue_style, ClueStyle::Nono, "Nonogram");
-                    ui.radio_value(&mut dialog.clue_style, ClueStyle::Triano, "Trianogram");
-                }
-
-                if ui.button("Ok").clicked() {
-                    new_document = Some(dialog.new_document());
-                }
+                ui.horizontal(|ui|{ // Keeps this from getting really tall
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::RIGHT), |ui| {
+                        if ui.button("Ok").clicked() {
+                            new_document = Some(dialog.new_document());
+                        }
+                        if ui.button("Cancel").clicked() {
+                            canceled = true;
+                        }
+                    });
+                })
             },
         );
-        if back {
+        if back || canceled {
             self.new_dialog = None;
         }
         new_document
@@ -398,11 +418,11 @@ impl NonogramGui {
                         });
                     }
                 }
-                // The compact layout's dialogs close with their back button.
-                if layout == ScreenLayout::Desktop {
-                    ui.separator();
-                    close = ui.button("Cancel").clicked();
-                }
+                ui.separator();
+                ui.horizontal(|ui|{ // Keeps this from getting really tall
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::RIGHT), |ui| {
+                        close = ui.button("Cancel").clicked();
+                })});
             },
         );
         if close || back {
@@ -425,9 +445,7 @@ impl NonogramGui {
         }
 
         let mut open = true;
-        let mut loaded = None;
-        let mut save = false;
-        let (_, back) = compact::dialog(
+        let (action, back) = compact::dialog(
             ctx,
             layout,
             egui::Window::new("Save/share")
@@ -435,6 +453,7 @@ impl NonogramGui {
                 .default_width(780.0),
             "Save/share",
             |ui| {
+                let mut action = None;
                 if !dialog.quality_warnings.is_empty() {
                     if dialog.quality_warnings.len() == 1 {
                         ui.label("Warning:");
@@ -535,7 +554,7 @@ impl NonogramGui {
                         &dialog.pasted,
                         "unknown.woven".to_string(),
                     ) {
-                        Ok(doc) => loaded = Some(doc),
+                        Ok(doc) => action = Some(SaveShareAction::Load(doc)),
                         Err(e) => {
                             canvas.status.set(StatusMessage::error(format!(
                                 "Error loading WOVEN puzzle: {e:#}"
@@ -562,18 +581,36 @@ impl NonogramGui {
                     )
                     .labelled_by(filename_label.id);
                 });
-                save = ui.button("Save").clicked();
+
+                ui.horizontal(|ui|{ // Keeps this from getting really tall
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::RIGHT), |ui| {
+                        if ui.button("Save").clicked() {
+                            action = Some(SaveShareAction::Save);
+                        }
+                        if ui.button("Cancel").clicked() {
+                            action = Some(SaveShareAction::Cancel);
+                        }
+                    });
+                });
+                action
             },
         );
+        let action = if back { Some(SaveShareAction::Cancel) } else { action.flatten() };
 
-        if save {
-            let document = dialog.document_to_save(&canvas.document);
-            self.save_file(document.into());
+        match action {
+            None => {},
+            Some(SaveShareAction::Cancel) => {
+                self.save_share = None;
+            }
+            Some(SaveShareAction::Save) => {
+                let document = dialog.document_to_save(&canvas.document);
+                self.save_file(document.into());
+            }
+            Some(SaveShareAction::Load(doc)) => {
+                return Some(doc)
+            }
         }
-        if back || !open {
-            self.save_share = None;
-        }
-        loaded
+        None
     }
 
     /// Ask where to save `document`, and save it there. How that went turns up in
